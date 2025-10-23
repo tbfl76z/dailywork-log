@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>데일리 업무일지</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; padding: 20px; background: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const icons = {
+                check: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><polyline points="20 6 9 17 4 12"></polyline></svg>,
+                calendar: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>,
+                barChart: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></svg>,
+                plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>,
+                trash: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>,
+                chevronLeft: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><polyline points="15 18 9 12 15 6"></polyline></svg>,
+                chevronRight: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><polyline points="9 18 15 12 9 6"></polyline></svg>,
+                chevronUp: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><polyline points="18 15 12 9 6 15"></polyline></svg>,
+                chevronDown: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><polyline points="6 9 12 15 18 9"></polyline></svg>,
+                download: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>,
+                clock: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>,
+                user: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>,
+                grip: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>,
+                upload: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>,
+                save: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+            };
+            return icons[name] || null;
+        };
+
+        const DailyWorkLog = () => {
+            const [isRegistered, setIsRegistered] = useState(false);
+            const [userId, setUserId] = useState('');
+            const [userName, setUserName] = useState('');
+            
+            const [activeTab, setActiveTab] = useState('today');
+            const [workLogs, setWorkLogs] = useState({});
+            const [laterTasks, setLaterTasks] = useState([]);
+            const [currentDate, setCurrentDate] = useState(new Date());
+            const [newTask, setNewTask] = useState('');
+            const [newLaterTask, setNewLaterTask] = useState('');
+            const [calendarDate, setCalendarDate] = useState(new Date());
+            const [selectedDate, setSelectedDate] = useState(null);
+            const [draggedTaskId, setDraggedTaskId] = useState(null);
+            const [dragOverTaskId, setDragOverTaskId] = useState(null);
+            const [isDataLoaded, setIsDataLoaded] = useState(false);
+            const [memos, setMemos] = useState([]);
+            const [archivedMemos, setArchivedMemos] = useState([]);
+            const [newMemo, setNewMemo] = useState('');
+
+            useEffect(() => {
+                const savedUserId = localStorage.getItem('worklog_userId');
+                if (savedUserId) {
+                    loadUserData(savedUserId);
+                } else {
+                    setIsDataLoaded(true);
+                }
+            }, []);
+
+            useEffect(() => {
+                if (isDataLoaded && isRegistered && userId) {
+                    const lastVisitDate = localStorage.getItem('lastVisitDate');
+                    const today = getDateKey(new Date());
+                    
+                    if (lastVisitDate && lastVisitDate !== today) {
+                        setTimeout(() => {
+                            checkAndImportYesterdayTasks();
+                        }, 500);
+                    }
+                    
+                    localStorage.setItem('lastVisitDate', today);
+                }
+            }, [isDataLoaded, isRegistered, userId, workLogs]);
+
+            useEffect(() => {
+                if (isRegistered && userId) {
+                    saveUserData();
+                }
+            }, [workLogs, laterTasks, memos, archivedMemos, isRegistered, userId]);
+
+            const registerUser = (name) => {
+                const newUserId = generateUserId();
+                
+                setUserId(newUserId);
+                setUserName(name);
+                setIsRegistered(true);
+                
+                localStorage.setItem('worklog_userId', newUserId);
+                localStorage.setItem('worklog_userName', name);
+            };
+
+            const generateUserId = () => {
+                return 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            };
+
+            const loadUserData = (uid) => {
+                const savedData = localStorage.getItem(`worklog_data_${uid}`);
+                const savedName = localStorage.getItem('worklog_userName');
+                
+                if (savedData) {
+                    try {
+                        const data = JSON.parse(savedData);
+                        setWorkLogs(data.workLogs || {});
+                        setLaterTasks(data.laterTasks || []);
+                        setMemos(data.memos || []);
+                        setArchivedMemos(data.archivedMemos || []);
+                        setUserId(uid);
+                        setUserName(savedName || '사용자');
+                        setIsRegistered(true);
+                        setIsDataLoaded(true);
+                    } catch (error) {
+                        console.error('데이터 로드 오류:', error);
+                        setIsDataLoaded(true);
+                    }
+                } else {
+                    setIsDataLoaded(true);
+                }
+            };
+
+            const saveUserData = () => {
+                const dataToSave = {
+                    workLogs,
+                    laterTasks,
+                    memos,
+                    archivedMemos,
+                    lastSaved: new Date().toISOString()
+                };
+                
+                localStorage.setItem(`worklog_data_${userId}`, JSON.stringify(dataToSave));
+            };
+
+            const checkAndImportYesterdayTasks = () => {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                const yesterdayKey = getDateKey(yesterday);
+                const today = getDateKey(new Date());
+                
+                if (workLogs[yesterdayKey]) {
+                    const incompleteTasks = workLogs[yesterdayKey].filter(task => !task.completed);
+                    
+                    if (incompleteTasks.length > 0) {
+                        const hasYesterdayTasks = workLogs[today] && workLogs[today].some(t => t.fromYesterday);
+                        
+                        if (!hasYesterdayTasks) {
+                            const updatedLogs = { ...workLogs };
+                            if (!updatedLogs[today]) {
+                                updatedLogs[today] = [];
+                            }
+                            
+                            incompleteTasks.forEach(task => {
+                                updatedLogs[today].push({
+                                    id: Date.now() + Math.random(),
+                                    text: task.text,
+                                    completed: false,
+                                    createdAt: new Date().toISOString(),
+                                    completedAt: null,
+                                    fromYesterday: true
+                                });
+                            });
+                            
+                            setWorkLogs(updatedLogs);
+                            alert(`✨ 어제 미완료된 업무 ${incompleteTasks.length}개가 자동으로 추가되었습니다!`);
+                        }
+                    }
+                }
+            };
+
+            const exportBackup = () => {
+                const backupData = {
+                    version: '1.0',
+                    exportDate: new Date().toISOString(),
+                    userId: userId,
+                    userName: userName,
+                    workLogs: workLogs,
+                    laterTasks: laterTasks,
+                    memos: memos,
+                    archivedMemos: archivedMemos
+                };
+
+                const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `업무일지_백업_${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                alert('✅ 백업 파일이 다운로드되었습니다!');
+            };
+
+            const importBackup = () => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const backupData = JSON.parse(event.target.result);
+                            
+                            if (!backupData.workLogs) {
+                                alert('❌ 올바른 백업 파일이 아닙니다.');
+                                return;
+                            }
+
+                            if (confirm(`백업 데이터를 불러오시겠습니까?\n\n작성일: ${new Date(backupData.exportDate).toLocaleString('ko-KR')}\n사용자: ${backupData.userName || '알 수 없음'}\n\n현재 데이터에 추가됩니다.`)) {
+                                const mergedLogs = { ...workLogs };
+                                
+                                Object.keys(backupData.workLogs).forEach(dateKey => {
+                                    if (mergedLogs[dateKey]) {
+                                        const existingTexts = mergedLogs[dateKey].map(t => t.text);
+                                        backupData.workLogs[dateKey].forEach(task => {
+                                            if (!existingTexts.includes(task.text)) {
+                                                mergedLogs[dateKey].push(task);
+                                            }
+                                        });
+                                    } else {
+                                        mergedLogs[dateKey] = backupData.workLogs[dateKey];
+                                    }
+                                });
+
+                                const mergedLaterTasks = [...laterTasks];
+                                const existingLaterTexts = laterTasks.map(t => t.text);
+                                if (backupData.laterTasks) {
+                                    backupData.laterTasks.forEach(task => {
+                                        if (!existingLaterTexts.includes(task.text)) {
+                                            mergedLaterTasks.push(task);
+                                        }
+                                    });
+                                }
+
+                                setWorkLogs(mergedLogs);
+                                setLaterTasks(mergedLaterTasks);
+                                
+                                if (backupData.memos) {
+                                    const mergedMemos = [...memos];
+                                    const existingMemoTexts = memos.map(m => m.text);
+                                    backupData.memos.forEach(memo => {
+                                        if (!existingMemoTexts.includes(memo.text)) {
+                                            mergedMemos.push(memo);
+                                        }
+                                    });
+                                    setMemos(mergedMemos);
+                                }
+
+                                if (backupData.archivedMemos) {
+                                    const mergedArchivedMemos = [...archivedMemos];
+                                    const existingArchivedTexts = archivedMemos.map(m => m.text);
+                                    backupData.archivedMemos.forEach(memo => {
+                                        if (!existingArchivedTexts.includes(memo.text)) {
+                                            mergedArchivedMemos.push(memo);
+                                        }
+                                    });
+                                    setArchivedMemos(mergedArchivedMemos);
+                                }
+                                
+                                alert('✅ 백업 데이터를 성공적으로 불러왔습니다!');
+                            }
+                        } catch (error) {
+                            console.error('백업 불러오기 오류:', error);
+                            alert('❌ 파일을 읽는 중 오류가 발생했습니다.');
+                        }
+                    };
+                    
+                    reader.readAsText(file);
+                };
+                
+                input.click();
+            };
+
+            const logout = () => {
+                if (confirm('로그아웃하시겠습니까? (데이터는 유지됩니다)')) {
+                    localStorage.removeItem('worklog_userId');
+                    setIsRegistered(false);
+                    setUserId('');
+                    setUserName('');
+                }
+            };
+
+            const getDateKey = (date) => {
+                return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            };
+
+            const todayKey = getDateKey(currentDate);
+
+            const addMultipleTasks = () => {
+                if (newTask.trim()) {
+                    const lines = newTask.split('\n').filter(line => line.trim());
+                    const updatedLogs = { ...workLogs };
+                    
+                    if (!updatedLogs[todayKey]) {
+                        updatedLogs[todayKey] = [];
+                    }
+                    
+                    lines.forEach(line => {
+                        updatedLogs[todayKey].push({
+                            id: Date.now() + Math.random(),
+                            text: line.trim(),
+                            completed: false,
+                            createdAt: new Date().toISOString(),
+                            completedAt: null,
+                            fromYesterday: false
+                        });
+                    });
+                    
+                    setWorkLogs(updatedLogs);
+                    setNewTask('');
+                }
+            };
+
+            const addLaterTask = () => {
+                if (newLaterTask.trim()) {
+                    const lines = newLaterTask.split('\n').filter(line => line.trim());
+                    const newTasks = lines.map(line => ({
+                        id: Date.now() + Math.random(),
+                        text: line.trim(),
+                        completed: false,
+                        createdAt: new Date().toISOString(),
+                        completedAt: null
+                    }));
+                    
+                    setLaterTasks([...laterTasks, ...newTasks]);
+                    setNewLaterTask('');
+                }
+            };
+
+            const moveLaterTaskToToday = (taskId) => {
+                const task = laterTasks.find(t => t.id === taskId);
+                if (task) {
+                    const updatedLogs = { ...workLogs };
+                    if (!updatedLogs[todayKey]) {
+                        updatedLogs[todayKey] = [];
+                    }
+                    
+                    updatedLogs[todayKey].push({
+                        ...task,
+                        id: Date.now() + Math.random(),
+                        createdAt: new Date().toISOString(),
+                        fromLater: true
+                    });
+                    
+                    setWorkLogs(updatedLogs);
+                    setLaterTasks(laterTasks.filter(t => t.id !== taskId));
+                }
+            };
+
+            const moveTodayTaskToLater = (taskId) => {
+                const task = workLogs[todayKey].find(t => t.id === taskId);
+                if (task) {
+                    const newLaterTask = {
+                        id: Date.now() + Math.random(),
+                        text: task.text,
+                        completed: false,
+                        createdAt: new Date().toISOString(),
+                        completedAt: null
+                    };
+                    
+                    setLaterTasks([...laterTasks, newLaterTask]);
+                    
+                    const updatedLogs = { ...workLogs };
+                    updatedLogs[todayKey] = updatedLogs[todayKey].filter(t => t.id !== taskId);
+                    setWorkLogs(updatedLogs);
+                }
+            };
+
+            const addMemo = () => {
+                if (newMemo.trim()) {
+                    const memo = {
+                        id: Date.now() + Math.random(),
+                        text: newMemo.trim(),
+                        createdAt: new Date().toISOString()
+                    };
+                    setMemos([...memos, memo]);
+                    setNewMemo('');
+                }
+            };
+
+            const archiveMemo = (memoId) => {
+                const memo = memos.find(m => m.id === memoId);
+                if (memo) {
+                    setArchivedMemos([...archivedMemos, { ...memo, archivedAt: new Date().toISOString() }]);
+                    setMemos(memos.filter(m => m.id !== memoId));
+                }
+            };
+
+            const restoreMemo = (memoId) => {
+                const memo = archivedMemos.find(m => m.id === memoId);
+                if (memo) {
+                    const { archivedAt, ...restoredMemo } = memo;
+                    setMemos([...memos, restoredMemo]);
+                    setArchivedMemos(archivedMemos.filter(m => m.id !== memoId));
+                }
+            };
+
+            const deleteMemoFromArchive = (memoId) => {
+                if (confirm('보관된 메모를 완전히 삭제하시겠습니까?')) {
+                    setArchivedMemos(archivedMemos.filter(m => m.id !== memoId));
+                }
+            };
+
+            const deleteLaterTask = (taskId) => {
+                setLaterTasks(laterTasks.filter(t => t.id !== taskId));
+            };
+
+            const toggleLaterTask = (taskId) => {
+                setLaterTasks(laterTasks.map(task => 
+                    task.id === taskId 
+                        ? { ...task, completed: !task.completed, completedAt: !task.completed ? new Date().toISOString() : null }
+                        : task
+                ));
+            };
+
+            const toggleTask = (taskId) => {
+                const updatedLogs = { ...workLogs };
+                const tasks = updatedLogs[todayKey];
+                const taskIndex = tasks.findIndex(t => t.id === taskId);
+                const task = tasks[taskIndex];
+                
+                if (task) {
+                    task.completed = !task.completed;
+                    task.completedAt = task.completed ? new Date().toISOString() : null;
+                    
+                    if (task.completed) {
+                        tasks.splice(taskIndex, 1);
+                        tasks.push(task);
+                    } else {
+                        tasks.splice(taskIndex, 1);
+                        tasks.unshift(task);
+                    }
+                    
+                    setWorkLogs(updatedLogs);
+                }
+            };
+
+            const deleteTask = (taskId) => {
+                const updatedLogs = { ...workLogs };
+                updatedLogs[todayKey] = updatedLogs[todayKey].filter(t => t.id !== taskId);
+                setWorkLogs(updatedLogs);
+            };
+
+            const moveTaskUp = (taskId) => {
+                const updatedLogs = { ...workLogs };
+                const tasks = updatedLogs[todayKey];
+                const index = tasks.findIndex(t => t.id === taskId);
+                
+                if (index > 0) {
+                    [tasks[index], tasks[index - 1]] = [tasks[index - 1], tasks[index]];
+                    setWorkLogs(updatedLogs);
+                }
+            };
+
+            const moveTaskDown = (taskId) => {
+                const updatedLogs = { ...workLogs };
+                const tasks = updatedLogs[todayKey];
+                const index = tasks.findIndex(t => t.id === taskId);
+                
+                if (index < tasks.length - 1) {
+                    [tasks[index], tasks[index + 1]] = [tasks[index + 1], tasks[index]];
+                    setWorkLogs(updatedLogs);
+                }
+            };
+
+            const handleDragStart = (e, taskId) => {
+                setDraggedTaskId(taskId);
+                e.dataTransfer.effectAllowed = 'move';
+            };
+
+            const handleDragOver = (e, taskId) => {
+                e.preventDefault();
+                setDragOverTaskId(taskId);
+            };
+
+            const handleDragEnd = () => {
+                setDraggedTaskId(null);
+                setDragOverTaskId(null);
+            };
+
+            const handleDrop = (e, targetTaskId) => {
+                e.preventDefault();
+                
+                if (draggedTaskId === targetTaskId) {
+                    setDraggedTaskId(null);
+                    setDragOverTaskId(null);
+                    return;
+                }
+
+                const updatedLogs = { ...workLogs };
+                const tasks = updatedLogs[todayKey];
+                const draggedIndex = tasks.findIndex(t => t.id === draggedTaskId);
+                const targetIndex = tasks.findIndex(t => t.id === targetTaskId);
+
+                if (draggedIndex !== -1 && targetIndex !== -1) {
+                    const [draggedTask] = tasks.splice(draggedIndex, 1);
+                    tasks.splice(targetIndex, 0, draggedTask);
+                    setWorkLogs(updatedLogs);
+                }
+
+                setDraggedTaskId(null);
+                setDragOverTaskId(null);
+            };
+
+            const formatTime = (isoString) => {
+                if (!isoString) return '';
+                const date = new Date(isoString);
+                return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            };
+
+            const renderCalendar = () => {
+                const year = calendarDate.getFullYear();
+                const month = calendarDate.getMonth();
+                const firstDay = new Date(year, month, 1);
+                const lastDay = new Date(year, month + 1, 0);
+                const daysInMonth = lastDay.getDate();
+                const startingDayOfWeek = firstDay.getDay();
+
+                const days = [];
+                
+                for (let i = 0; i < startingDayOfWeek; i++) {
+                    days.push(<div key={`empty-${i}`} className="h-20 border border-gray-200"></div>);
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateKey = getDateKey(new Date(year, month, day));
+                    const hasLogs = workLogs[dateKey] && workLogs[dateKey].length > 0;
+                    const isToday = dateKey === todayKey;
+
+                    days.push(
+                        <div
+                            key={day}
+                            onClick={() => setSelectedDate(dateKey)}
+                            className={`h-20 border border-gray-200 p-2 cursor-pointer ${
+                                isToday ? 'bg-blue-50' : ''
+                            } ${selectedDate === dateKey ? 'ring-2 ring-blue-500' : ''} hover:bg-gray-50`}
+                        >
+                            <div className="flex items-center justify-between">
+                                <span className={`text-sm ${isToday ? 'font-bold text-blue-600' : ''}`}>{day}</span>
+                                {hasLogs && (
+                                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                                )}
+                            </div>
+                            {hasLogs && (
+                                <div className="mt-1 text-xs text-gray-600">
+                                    {workLogs[dateKey].length}개
+                                </div>
+                            )}
+                        </div>
+                    );
+                }
+
+                return days;
+            };
+
+            const getWeeklyTasks = () => {
+                const today = new Date();
+                const weekAgo = new Date(today);
+                weekAgo.setDate(today.getDate() - 7);
+
+                const weeklyTasks = [];
+                Object.keys(workLogs).forEach(dateKey => {
+                    const taskDate = new Date(dateKey);
+                    if (taskDate >= weekAgo && taskDate <= today) {
+                        const sortedTasks = [...workLogs[dateKey]].sort((a, b) => {
+                            return new Date(a.createdAt) - new Date(b.createdAt);
+                        });
+                        weeklyTasks.push({
+                            date: dateKey,
+                            tasks: sortedTasks
+                        });
+                    }
+                });
+
+                return weeklyTasks.sort((a, b) => new Date(b.date) - new Date(a.date));
+            };
+
+            const getMonthlyTasks = () => {
+                const today = new Date();
+                const monthAgo = new Date(today);
+                monthAgo.setDate(today.getDate() - 30);
+
+                const monthlyTasks = [];
+                Object.keys(workLogs).forEach(dateKey => {
+                    const taskDate = new Date(dateKey);
+                    if (taskDate >= monthAgo && taskDate <= today) {
+                        const sortedTasks = [...workLogs[dateKey]].sort((a, b) => {
+                            return new Date(a.createdAt) - new Date(b.createdAt);
+                        });
+                        monthlyTasks.push({
+                            date: dateKey,
+                            tasks: sortedTasks
+                        });
+                    }
+                });
+
+                return monthlyTasks.sort((a, b) => new Date(b.date) - new Date(a.date));
+            };
+
+            const downloadTXT = (period) => {
+                const tasks = period === 'weekly' ? getWeeklyTasks() : getMonthlyTasks();
+                const periodName = period === 'weekly' ? '주간' : '월간';
+                
+                let content = `${periodName} 업무 정리\n`;
+                content += `작성일: ${new Date().toLocaleDateString('ko-KR')}\n`;
+                content += `사용자: ${userName}\n`;
+                content += `${'='.repeat(50)}\n\n`;
+
+                tasks.forEach(({ date, tasks: dayTasks }) => {
+                    content += `📅 ${new Date(date).toLocaleDateString('ko-KR', { 
+                        month: 'long', 
+                        day: 'numeric',
+                        weekday: 'short'
+                    })}\n`;
+                    content += `${'-'.repeat(40)}\n`;
+                    dayTasks.forEach(task => {
+                        const status = task.completed ? '✓' : '○';
+                        const time = task.completedAt ? ` (완료: ${formatTime(task.completedAt)})` : '';
+                        content += `${status} ${task.text}${time}\n`;
+                    });
+                    content += `\n`;
+                });
+
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${periodName}_업무정리_${new Date().toISOString().split('T')[0]}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            const downloadMD = (period) => {
+                const tasks = period === 'weekly' ? getWeeklyTasks() : getMonthlyTasks();
+                const periodName = period === 'weekly' ? '주간' : '월간';
+                
+                let content = `# ${periodName} 업무 정리\n\n`;
+                content += `**작성일:** ${new Date().toLocaleDateString('ko-KR')}\n`;
+                content += `**사용자:** ${userName}\n\n`;
+                content += `---\n\n`;
+
+                tasks.forEach(({ date, tasks: dayTasks }) => {
+                    content += `## 📅 ${new Date(date).toLocaleDateString('ko-KR', { 
+                        month: 'long', 
+                        day: 'numeric',
+                        weekday: 'short'
+                    })}\n\n`;
+                    dayTasks.forEach(task => {
+                        const status = task.completed ? '✅' : '⬜';
+                        const time = task.completedAt ? ` *(완료: ${formatTime(task.completedAt)})*` : '';
+                        content += `${status} ${task.text}${time}\n`;
+                    });
+                    content += `\n`;
+                });
+
+                const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${periodName}_업무정리_${new Date().toISOString().split('T')[0]}.md`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            const changeMonth = (direction) => {
+                const newDate = new Date(calendarDate);
+                newDate.setMonth(calendarDate.getMonth() + direction);
+                setCalendarDate(newDate);
+            };
+
+            if (!isRegistered) {
+                return (
+                    <div className="w-full max-w-md mx-auto mt-20">
+                        <div className="bg-white shadow-lg rounded-lg p-8">
+                            <div className="text-center mb-8">
+                                <div className="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <Icon name="user" size={40} className="text-white" />
+                                </div>
+                                <h1 className="text-3xl font-bold text-gray-800">데일리 업무일지</h1>
+                                <p className="text-gray-600 mt-2">간편하게 업무를 관리하세요</p>
+                            </div>
+
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        이름을 입력하세요
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="예: 홍길동"
+                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        onKeyPress={(e) => {
+                                            if (e.key === 'Enter' && e.target.value.trim()) {
+                                                registerUser(e.target.value.trim());
+                                            }
+                                        }}
+                                        id="nameInput"
+                                    />
+                                </div>
+
+                                <button
+                                    onClick={() => {
+                                        const name = document.getElementById('nameInput').value.trim();
+                                        if (name) {
+                                            registerUser(name);
+                                        } else {
+                                            alert('이름을 입력해주세요.');
+                                        }
+                                    }}
+                                    className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                                >
+                                    시작하기
+                                </button>
+                            </div>
+
+                            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+                                <h3 className="font-semibold text-blue-800 mb-2">✨ 주요 기능</h3>
+                                <ul className="text-sm text-blue-700 space-y-1">
+                                    <li>• 브라우저에 자동 저장</li>
+                                    <li>• 어제 업무 자동 이어하기</li>
+                                    <li>• 여러 줄 동시 입력</li>
+                                    <li>• 백업/복원 기능</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="w-full max-w-6xl mx-auto bg-white shadow-lg rounded-lg">
+                    <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h1 className="text-3xl font-bold">📋 데일리 업무일지</h1>
+                                <p className="text-blue-100 mt-2">{currentDate.toLocaleDateString('ko-KR', { 
+                                    year: 'numeric', 
+                                    month: 'long', 
+                                    day: 'numeric',
+                                    weekday: 'long'
+                                })}</p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-sm text-blue-100">안녕하세요,</p>
+                                <p className="text-xl font-semibold">{userName}님</p>
+                                <div className="mt-2 flex gap-2 justify-end items-center">
+                                    <button
+                                        onClick={exportBackup}
+                                        className="px-3 py-1 bg-blue-800 hover:bg-blue-900 rounded text-xs flex items-center gap-1 transition-colors"
+                                        title="백업"
+                                    >
+                                        <Icon name="save" size={14} />
+                                        백업
+                                    </button>
+                                    <button
+                                        onClick={importBackup}
+                                        className="px-3 py-1 bg-blue-800 hover:bg-blue-900 rounded text-xs flex items-center gap-1 transition-colors"
+                                        title="복원"
+                                    >
+                                        <Icon name="upload" size={14} />
+                                        복원
+                                    </button>
+                                    <button
+                                        onClick={logout}
+                                        className="text-xs text-blue-200 hover:text-white underline"
+                                    >
+                                        로그아웃
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex border-b overflow-x-auto">
+                        <button
+                            onClick={() => setActiveTab('today')}
+                            className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                                activeTab === 'today'
+                                    ? 'border-b-2 border-blue-600 text-blue-600'
+                                    : 'text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            <Icon name="check" size={20} />
+                            오늘의 업무
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('memos')}
+                            className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                                activeTab === 'memos'
+                                    ? 'border-b-2 border-blue-600 text-blue-600'
+                                    : 'text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            📝
+                            보관된 메모
+                            {archivedMemos.length > 0 && (
+                                <span className="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full">
+                                    {archivedMemos.length}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('later')}
+                            className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                                activeTab === 'later'
+                                    ? 'border-b-2 border-blue-600 text-blue-600'
+                                    : 'text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            <Icon name="clock" size={20} />
+                            나중에 할 일
+                            {laterTasks.length > 0 && (
+                                <span className="bg-orange-500 text-white text-xs px-2 py-1 rounded-full">
+                                    {laterTasks.length}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('calendar')}
+                            className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                                activeTab === 'calendar'
+                                    ? 'border-b-2 border-blue-600 text-blue-600'
+                                    : 'text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            <Icon name="calendar" size={20} />
+                            달력
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('summary')}
+                            className={`flex items-center gap-2 px-6 py-4 font-medium transition-colors whitespace-nowrap ${
+                                activeTab === 'summary'
+                                    ? 'border-b-2 border-blue-600 text-blue-600'
+                                    : 'text-gray-600 hover:text-gray-900'
+                            }`}
+                        >
+                            <Icon name="barChart" size={20} />
+                            주간/월간 정리
+                        </button>
+                    </div>
+
+                    <div className="p-6">
+                        {activeTab === 'today' && (
+                            <div>
+                                {/* 메모 섹션 */}
+                                <div className="mb-6">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <h3 className="text-lg font-semibold text-gray-700">📝 메모</h3>
+                                    </div>
+                                    
+                                    {/* 메모 추가 입력 */}
+                                    <div className="mb-4 flex gap-2">
+                                        <textarea
+                                            value={newMemo}
+                                            onChange={(e) => setNewMemo(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' && e.ctrlKey) {
+                                                    e.preventDefault();
+                                                    addMemo();
+                                                }
+                                            }}
+                                            placeholder="메모를 입력하세요... (Ctrl+Enter로 추가)"
+                                            rows={3}
+                                            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 resize-none"
+                                        />
+                                        <button
+                                            onClick={addMemo}
+                                            className="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors h-fit"
+                                        >
+                                            추가
+                                        </button>
+                                    </div>
+
+                                    {/* 메모 리스트 */}
+                                    {memos.length > 0 && (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-6">
+                                            {memos.map((memo) => (
+                                                <div
+                                                    key={memo.id}
+                                                    className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow relative group"
+                                                >
+                                                    <button
+                                                        onClick={() => archiveMemo(memo.id)}
+                                                        className="absolute top-2 right-2 text-gray-400 hover:text-yellow-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        title="보관"
+                                                    >
+                                                        <Icon name="save" size={16} />
+                                                    </button>
+                                                    <p className="text-sm text-gray-700 whitespace-pre-wrap break-words pr-6">
+                                                        {memo.text}
+                                                    </p>
+                                                    <p className="text-xs text-gray-400 mt-2">
+                                                        {new Date(memo.createdAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="border-t pt-6 mb-6"></div>
+
+                                {/* 업무 입력 */}
+                                <div className="mb-6">
+                                    <div className="flex gap-2">
+                                        <textarea
+                                            value={newTask}
+                                            onChange={(e) => setNewTask(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' && e.ctrlKey) {
+                                                    e.preventDefault();
+                                                    addMultipleTasks();
+                                                }
+                                            }}
+                                            placeholder="업무 내용을 입력하세요... (여러 줄 입력 가능, Ctrl+Enter로 추가)"
+                                            rows={3}
+                                            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                                        />
+                                        <button
+                                            onClick={addMultipleTasks}
+                                            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 transition-colors h-fit"
+                                        >
+                                            <Icon name="plus" size={20} />
+                                            추가
+                                        </button>
+                                    </div>
+                                    <p className="text-xs text-gray-500 mt-2">💡 팁: 줄바꿈으로 여러 업무를 동시에 입력할 수 있습니다</p>
+                                    <p className="text-xs text-blue-600 mt-1">✨ 미완료 업무는 다음날 자동으로 추가됩니다</p>
+                                </div>
+
+                                <div className="space-y-3">
+                                    {workLogs[todayKey] && workLogs[todayKey].length > 0 ? (
+                                        workLogs[todayKey].map((task, index) => (
+                                            <div
+                                                key={task.id}
+                                                draggable
+                                                onDragStart={(e) => handleDragStart(e, task.id)}
+                                                onDragOver={(e) => handleDragOver(e, task.id)}
+                                                onDragEnd={handleDragEnd}
+                                                onDrop={(e) => handleDrop(e, task.id)}
+                                                className={`flex items-center gap-3 p-4 rounded-lg transition-all cursor-move ${
+                                                    draggedTaskId === task.id 
+                                                        ? 'bg-blue-100 opacity-50' 
+                                                        : dragOverTaskId === task.id
+                                                        ? 'bg-blue-50 border-2 border-blue-400'
+                                                        : 'bg-gray-50 hover:bg-gray-100'
+                                                }`}
+                                            >
+                                                <div className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600">
+                                                    <Icon name="grip" size={20} />
+                                                </div>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={task.completed}
+                                                    onChange={() => toggleTask(task.id)}
+                                                    className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                                                />
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={`${task.completed ? 'line-through text-gray-500' : 'text-gray-800'}`}>
+                                                            {task.text}
+                                                        </span>
+                                                        {task.fromYesterday && (
+                                                            <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">
+                                                                어제 이어서
+                                                            </span>
+                                                        )}
+                                                        {task.fromLater && (
+                                                            <span className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded">
+                                                                나중에→오늘
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {task.completed && task.completedAt && (
+                                                        <span className="text-xs text-green-600">
+                                                            완료: {formatTime(task.completedAt)}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center gap-1">
+                                                    <button
+                                                        onClick={() => moveTaskUp(task.id)}
+                                                        disabled={index === 0}
+                                                        className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                                        title="위로 이동"
+                                                    >
+                                                        <Icon name="chevronUp" size={18} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => moveTaskDown(task.id)}
+                                                        disabled={index === workLogs[todayKey].length - 1}
+                                                        className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                                                        title="아래로 이동"
+                                                    >
+                                                        <Icon name="chevronDown" size={18} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => moveTodayTaskToLater(task.id)}
+                                                        className="px-2 py-1 bg-orange-500 text-white text-xs rounded hover:bg-orange-600 transition-colors"
+                                                        title="나중에로 이동"
+                                                    >
+                                                        나중에
+                                                    </button>
+                                                </div>
+                                                <button
+                                                    onClick={() => deleteTask(task.id)}
+                                                    className="text-red-500 hover:text-red-700 transition-colors"
+                                                >
+                                                    <Icon name="trash" size={18} />
+                                                </button>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-center py-12 text-gray-500">
+                                            아직 등록된 업무가 없습니다.<br />
+                                            위에서 업무를 추가해보세요!
+                                        </div>
+                                    )}
+                                </div>
+
+                                {workLogs[todayKey] && workLogs[todayKey].length > 0 && (
+                                    <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-gray-700">전체: {workLogs[todayKey].length}개</span>
+                                            <span className="text-green-700">완료: {workLogs[todayKey].filter(t => t.completed).length}개</span>
+                                            <span className="text-blue-700">
+                                                진행률: {Math.round((workLogs[todayKey].filter(t => t.completed).length / workLogs[todayKey].length) * 100)}%
+                                            </span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'memos' && (
+                            <div>
+                                <div className="mb-6">
+                                    <h2 className="text-2xl font-bold mb-4">📦 보관된 메모</h2>
+                                    <p className="text-sm text-gray-600 mb-4">오늘의 업무에서 보관한 메모들입니다.</p>
+                                </div>
+
+                                {archivedMemos.length > 0 ? (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                                        {archivedMemos.map((memo) => (
+                                            <div
+                                                key={memo.id}
+                                                className="bg-gray-50 border border-gray-300 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow relative group"
+                                            >
+                                                <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <button
+                                                        onClick={() => restoreMemo(memo.id)}
+                                                        className="text-gray-400 hover:text-blue-600"
+                                                        title="메인으로 복원"
+                                                    >
+                                                        <Icon name="upload" size={16} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => deleteMemoFromArchive(memo.id)}
+                                                        className="text-gray-400 hover:text-red-500"
+                                                        title="완전 삭제"
+                                                    >
+                                                        <Icon name="trash" size={16} />
+                                                    </button>
+                                                </div>
+                                                <p className="text-sm text-gray-700 whitespace-pre-wrap break-words pr-12">
+                                                    {memo.text}
+                                                </p>
+                                                <div className="mt-3 pt-2 border-t border-gray-200">
+                                                    <p className="text-xs text-gray-500">
+                                                        작성: {new Date(memo.createdAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                                    </p>
+                                                    <p className="text-xs text-gray-400">
+                                                        보관: {new Date(memo.archivedAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-16 text-gray-500">
+                                        <p className="text-lg mb-2">📭 보관된 메모가 없습니다.</p>
+                                        <p className="text-sm">오늘의 업무 탭에서 메모를 보관할 수 있습니다.</p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'later' && (
+                            <div>
+                                <div className="mb-6">
+                                    <div className="flex gap-2">
+                                        <textarea
+                                            value={newLaterTask}
+                                            onChange={(e) => setNewLaterTask(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' && e.ctrlKey) {
+                                                    e.preventDefault();
+                                                    addLaterTask();
+                                                }
+                                            }}
+                                            placeholder="나중에 할 일을 입력하세요... (여러 줄 입력 가능, Ctrl+Enter로 추가)"
+                                            rows={3}
+                                            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
+                                        />
+                                        <button
+                                            onClick={addLaterTask}
+                                            className="px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 flex items-center gap-2 transition-colors h-fit"
+                                        >
+                                            <Icon name="plus" size={20} />
+                                            추가
+                                        </button>
+                                    </div>
+                                    <p className="text-xs text-gray-500 mt-2">💡 팁: 줄바꿈으로 여러 일을 동시에 입력할 수 있습니다</p>
+                                </div>
+
+                                <div className="space-y-3">
+                                    {laterTasks.length > 0 ? (
+                                        laterTasks.map((task) => (
+                                            <div
+                                                key={task.id}
+                                                className="flex items-center gap-3 p-4 bg-orange-50 rounded-lg hover:bg-orange-100 transition-colors"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={task.completed}
+                                                    onChange={() => toggleLaterTask(task.id)}
+                                                    className="w-5 h-5 text-orange-600 rounded focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                                                />
+                                                <div className="flex-1">
+                                                    <span className={`${task.completed ? 'line-through text-gray-500' : 'text-gray-800'}`}>
+                                                        {task.text}
+                                                    </span>
+                                                    {task.completed && task.completedAt && (
+                                                        <span className="ml-2 text-xs text-green-600">
+                                                            완료: {formatTime(task.completedAt)}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        onClick={() => moveLaterTaskToToday(task.id)}
+                                                        className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors"
+                                                    >
+                                                        오늘로
+                                                    </button>
+                                                    <button
+                                                        onClick={() => deleteLaterTask(task.id)}
+                                                        className="text-red-500 hover:text-red-700 transition-colors"
+                                                    >
+                                                        <Icon name="trash" size={18} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-center py-12 text-gray-500">
+                                            나중에 할 일이 없습니다.<br />
+                                            위에서 추가해보세요!
+                                        </div>
+                                    )}
+                                </div>
+
+                                {laterTasks.length > 0 && (
+                                    <div className="mt-6 p-4 bg-orange-50 rounded-lg">
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-gray-700">전체: {laterTasks.length}개</span>
+                                            <span className="text-green-700">완료: {laterTasks.filter(t => t.completed).length}개</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'calendar' && (
+                            <div>
+                                <div className="flex items-center justify-between mb-6">
+                                    <button onClick={() => changeMonth(-1)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                        <Icon name="chevronLeft" size={24} />
+                                    </button>
+                                    <h2 className="text-2xl font-bold">{calendarDate.getFullYear()}년 {calendarDate.getMonth() + 1}월</h2>
+                                    <button onClick={() => changeMonth(1)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                        <Icon name="chevronRight" size={24} />
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-7 gap-0 border border-gray-200">
+                                    {['일', '월', '화', '수', '목', '금', '토'].map((day) => (
+                                        <div key={day} className="bg-gray-100 p-3 text-center font-semibold border-b border-gray-200">{day}</div>
+                                    ))}
+                                    {renderCalendar()}
+                                </div>
+
+                                <div className="mt-4 flex items-center gap-4 text-sm text-gray-600">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                                        <span>업무 기록됨</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-3 h-3 bg-blue-200 rounded"></div>
+                                        <span>오늘</span>
+                                    </div>
+                                </div>
+
+                                {selectedDate && (
+                                    <div className="mt-6 p-6 bg-gray-50 rounded-lg">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h3 className="text-xl font-bold text-blue-600">
+                                                {new Date(selectedDate).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+                                            </h3>
+                                            <button onClick={() => setSelectedDate(null)} className="text-gray-500 hover:text-gray-700">✕</button>
+                                        </div>
+                                        
+                                        {workLogs[selectedDate] && workLogs[selectedDate].length > 0 ? (
+                                            <div className="space-y-3">
+                                                {workLogs[selectedDate].map((task) => (
+                                                    <div key={task.id} className="flex items-center gap-3 p-3 bg-white rounded-lg">
+                                                        <span className={task.completed ? 'text-green-600' : 'text-gray-400'}>{task.completed ? '✓' : '○'}</span>
+                                                        <div className="flex-1">
+                                                            <span className={task.completed ? 'line-through text-gray-500' : 'text-gray-800'}>{task.text}</span>
+                                                            {task.completed && task.completedAt && (
+                                                                <span className="ml-2 text-xs text-green-600">완료: {formatTime(task.completedAt)}</span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                <div className="mt-4 pt-4 border-t border-gray-200 text-sm text-gray-600">
+                                                    전체 {workLogs[selectedDate].length}개 중 {workLogs[selectedDate].filter(t => t.completed).length}개 완료 
+                                                    ({Math.round((workLogs[selectedDate].filter(t => t.completed).length / workLogs[selectedDate].length) * 100)}%)
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-8 text-gray-500">이 날짜에 기록된 업무가 없습니다.</div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {activeTab === 'summary' && (
+                            <div>
+                                <div className="mb-8">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h2 className="text-2xl font-bold">📅 주간 정리 (최근 7일)</h2>
+                                        <div className="flex gap-2">
+                                            <button onClick={() => downloadTXT('weekly')} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2">
+                                                <Icon name="download" size={16} />TXT
+                                            </button>
+                                            <button onClick={() => downloadMD('weekly')} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2">
+                                                <Icon name="download" size={16} />MD
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        {getWeeklyTasks().length > 0 ? getWeeklyTasks().map(({ date, tasks }) => (
+                                            <div key={date} className="bg-gray-50 p-4 rounded-lg">
+                                                <h3 className="font-semibold text-lg mb-2 text-blue-600">{new Date(date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</h3>
+                                                <ul className="space-y-2">
+                                                    {tasks.map((task) => (
+                                                        <li key={task.id} className="flex items-start gap-2">
+                                                            <span className={task.completed ? 'text-green-600' : 'text-gray-400'}>{task.completed ? '✓' : '○'}</span>
+                                                            <div className="flex-1">
+                                                                <span className={task.completed ? 'text-gray-600' : 'text-gray-800'}>{task.text}</span>
+                                                                {task.completed && task.completedAt && (
+                                                                    <span className="ml-2 text-xs text-green-600">
+                                                                        (완료: {formatTime(task.completedAt)})
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                                <div className="mt-2 text-sm text-gray-600">완료율: {Math.round((tasks.filter(t => t.completed).length / tasks.length) * 100)}%</div>
+                                            </div>
+                                        )) : <div className="text-center py-8 text-gray-500">최근 7일간 기록된 업무가 없습니다.</div>}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h2 className="text-2xl font-bold">📊 월간 정리 (최근 30일)</h2>
+                                        <div className="flex gap-2">
+                                            <button onClick={() => downloadTXT('monthly')} className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2">
+                                                <Icon name="download" size={16} />TXT
+                                            </button>
+                                            <button onClick={() => downloadMD('monthly')} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2">
+                                                <Icon name="download" size={16} />MD
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-4">
+                                        {getMonthlyTasks().length > 0 ? getMonthlyTasks().map(({ date, tasks }) => (
+                                            <div key={date} className="bg-gray-50 p-4 rounded-lg">
+                                                <h3 className="font-semibold text-lg mb-2 text-purple-600">{new Date(date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}</h3>
+                                                <ul className="space-y-2">
+                                                    {tasks.map((task) => (
+                                                        <li key={task.id} className="flex items-start gap-2">
+                                                            <span className={task.completed ? 'text-green-600' : 'text-gray-400'}>{task.completed ? '✓' : '○'}</span>
+                                                            <div className="flex-1">
+                                                                <span className={task.completed ? 'text-gray-600' : 'text-gray-800'}>{task.text}</span>
+                                                                {task.completed && task.completedAt && (
+                                                                    <span className="ml-2 text-xs text-green-600">
+                                                                        (완료: {formatTime(task.completedAt)})
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                                <div className="mt-2 text-sm text-gray-600">완료율: {Math.round((tasks.filter(t => t.completed).length / tasks.length) * 100)}%</div>
+                                            </div>
+                                        )) : <div className="text-center py-8 text-gray-500">최근 30일간 기록된 업무가 없습니다.</div>}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<DailyWorkLog />, document.getElementById('root'));
+    </script>
+</body>
+</html>
